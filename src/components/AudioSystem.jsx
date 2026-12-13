@@ -30,10 +30,16 @@ const AudioSystem = ({ musicEnabled = true, soundEnabled = true }) => {
     }
   };
 
+  // Keep a ref to the latest initAudio so the listener below is registered only once
+  const initAudioRef = useRef(initAudio);
+  useEffect(() => {
+    initAudioRef.current = initAudio;
+  });
+
   // Setup event listeners for user interaction to enable audio
   useEffect(() => {
     const handleInteraction = () => {
-      initAudio();
+      initAudioRef.current();
       // Remove event listeners after initialization
       document.removeEventListener('click', handleInteraction);
       document.removeEventListener('keydown', handleInteraction);

@@ -27,9 +27,10 @@ export function SimplifiedLaser({ start, end, active }) {
   
   return (
     <group ref={ref}>
-      {/* Core laser beam - super bright red */}
-      <mesh position={[0, 0, distance / 2]}>
-        <cylinderGeometry args={[0.02, 0.02, 1, 8]} rotateX={Math.PI / 2} />
+      {/* Core laser beam - super bright red.
+          The group is scaled on Z by the distance in useFrame, so children use unit length (0 → 1). */}
+      <mesh position={[0, 0, 0.5]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.02, 0.02, 1, 8]} />
         <meshBasicMaterial color="#ff0000" />
       </mesh>
       
@@ -37,7 +38,7 @@ export function SimplifiedLaser({ start, end, active }) {
       <pointLight intensity={5} distance={3} color="#ff0000" />
       
       {/* Light at end point */}
-      <pointLight position={[0, 0, distance]} intensity={8} distance={3} color="#ff0000" />
+      <pointLight position={[0, 0, 1]} intensity={8} distance={3} color="#ff0000" />
     </group>
   );
 }
