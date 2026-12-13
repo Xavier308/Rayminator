@@ -19,18 +19,11 @@ const beetleModelUrl = '/models/Purple_Beetle.glb';
 // === LaserBeam Component =================================================
 // ==========================================================================
 function LaserBeam({ start, end, active = true, shooting = false }) {
-    // Basic props validation
-    if (!active || !start || !end) return null;
+    // Hooks must always run in the same order, so they go before any early return
 
     // Ensure start/end are valid Vector3
     const startV = useMemo(() => start instanceof THREE.Vector3 ? start : new THREE.Vector3(...(Array.isArray(start) ? start : [0,0,0])), [start]);
     const endV = useMemo(() => end instanceof THREE.Vector3 ? end : new THREE.Vector3(...(Array.isArray(end) ? end : [0,0,0])), [end]);
-
-    // Additional validation for endV (avoid NaN/Infinity)
-    if (!endV || !isFinite(endV.x) || !isFinite(endV.y) || !isFinite(endV.z)) {
-        // console.warn("LaserBeam received invalid end vector"); // Optional log
-        return null;
-    }
 
     // Calculate points for the line
     const points = useMemo(() => [startV.toArray(), endV.toArray()], [startV, endV]);
@@ -42,6 +35,14 @@ function LaserBeam({ start, end, active = true, shooting = false }) {
     useFrame(({ clock }) => {
         pulseRef.current = Math.sin(clock.getElapsedTime() * (shooting ? 15 : 5)) * 0.2 + 0.8;
     });
+
+    // Basic props validation
+    if (!active || !start || !end) return null;
+
+    // Additional validation for endV (avoid NaN/Infinity)
+    if (!isFinite(endV.x) || !isFinite(endV.y) || !isFinite(endV.z)) {
+        return null;
+    }
 
     // Visual properties of the laser
     const mainLineWidth = shooting ? 6 : 3;
@@ -68,12 +69,7 @@ function LaserBeam({ start, end, active = true, shooting = false }) {
 function Bug({ bugData, onHit }) {
     const ref = useRef();
     const { id, position, hit, animationIndex } = bugData || {};
-
-    // Initial data validation
-    if (!id || !position || animationIndex === undefined) {
-        console.error("Bug component received invalid bugData:", bugData);
-        return null;
-    }
+    const isValid = Boolean(id && position && animationIndex !== undefined);
 
     // Bug's internal state
     const [hovered, setHovered] = useState(false);
@@ -87,7 +83,7 @@ function Bug({ bugData, onHit }) {
     }, [bugModelError, id]);
 
     // Bug's base position (memoized)
-    const bugPosition = useMemo(() => new THREE.Vector3(position[0], position[1], position[2] ?? -5), [position]);
+    const bugPosition = useMemo(() => position ? new THREE.Vector3(position[0], position[1], position[2] ?? -5) : new THREE.Vector3(0, 0, -5), [position]);
 
     // Effect to set up the 3D model once loaded
     useEffect(() => {
@@ -109,7 +105,7 @@ function Bug({ bugData, onHit }) {
     }, [hovered, isHit, bugModel, id]);
 
     // Bug movement animation
-    useFrame((state, delta) => {
+    useFrame((state) => {
         if (ref.current && !isHit) { // Only animate if not hit
             try {
                 const t = state.clock.elapsedTime;
@@ -144,6 +140,12 @@ function Bug({ bugData, onHit }) {
           // Note: No cleanup here!
         }
     }, [hit, isHit, onHit, id]); // Correct dependencies
+
+    // Initial data validation (after all hooks so their order never changes)
+    if (!isValid) {
+        console.error("Bug component received invalid bugData:", bugData);
+        return null;
+    }
 
     // Conditional rendering of Bug and Explosion
     return (
